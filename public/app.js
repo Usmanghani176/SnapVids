@@ -45,6 +45,8 @@ const groupVideoContainer = document.getElementById('group-video-container');
 const groupVideoList = document.getElementById('group-video-list');
 const groupAudioContainer = document.getElementById('group-audio-container');
 const groupAudioList = document.getElementById('group-audio-list');
+const groupSubtitleContainer = document.getElementById('group-subtitle-container');
+const groupSubtitleList = document.getElementById('group-subtitle-list');
 
 // Progress Card Elements
 const downloadProgressNote = document.getElementById('download-progress-note');
@@ -175,6 +177,8 @@ function clearAllWebState({ focusInput = true, scrollToTop = false } = {}) {
   closeFormatDropdown();
   groupVideoList.innerHTML = '';
   groupAudioList.innerHTML = '';
+  if (groupSubtitleList) groupSubtitleList.innerHTML = '';
+  if (groupSubtitleContainer) groupSubtitleContainer.classList.add('hidden');
   selectedFormatText.textContent = '';
   activeTagBadge.textContent = '';
   activeTagBadge.className = 'status-badge';
@@ -535,20 +539,23 @@ function updateSelectedDisplay() {
   // Active Highlight Card meta:
   // e.g. [Needs processing] MP4 · FHD · 274.74 MB [↓ Download]
   const isAudio = opt.type === 'audio';
-  const badgeLabel = opt.badge || (isAudio ? 'Audio' : (opt.quality === '1080p' ? 'Needs processing' : 'HD'));
-  const badgeVariant = isAudio
-    ? 'badge-audio'
-    : (/processing|merge/i.test(badgeLabel) ? '' : 'badge-hd');
+  const isSubtitle = opt.type === 'subtitle';
+  const badgeLabel = opt.badge || (isSubtitle ? 'Subtitle' : (isAudio ? 'Audio' : (opt.quality === '1080p' ? 'Needs processing' : 'HD')));
+  const badgeVariant = isSubtitle
+    ? 'badge-subtitle'
+    : (isAudio ? 'badge-audio' : (/processing|merge/i.test(badgeLabel) ? '' : 'badge-hd'));
 
   activeTagBadge.textContent = badgeLabel;
   activeTagBadge.className = badgeVariant ? `status-badge ${badgeVariant}` : 'status-badge';
 
   if (formatLeadIcon) {
-    formatLeadIcon.style.color = isAudio ? '#10b981' : 'var(--accent-brand)';
+    formatLeadIcon.style.color = isSubtitle ? '#8b5cf6' : (isAudio ? '#10b981' : 'var(--accent-brand)');
   }
 
   const resTag = opt.resolutionTag || (opt.quality === '1080p' ? 'FHD' : (opt.quality === '720p' ? 'HD' : opt.quality));
-  if (opt.type === 'audio') {
+  if (isSubtitle) {
+    activeSpecText.textContent = `${extPart} · ${opt.quality || 'Captions'}`;
+  } else if (isAudio) {
     activeSpecText.textContent = `${extPart} · ${opt.quality || opt.resolutionTag || 'Audio'}${sizePart}`;
   } else {
     activeSpecText.textContent = `${extPart} · ${resTag}${sizePart}`;
@@ -560,12 +567,13 @@ function updateSelectedDisplay() {
   };
 }
 
-// Render dynamic format options list grouped by Video and Audio
+// Render dynamic format options list grouped by Video, Audio, and Subtitles
 function renderOptionsList() {
   if (!currentVideoData || !currentVideoData.options) return;
 
   groupVideoList.innerHTML = '';
   groupAudioList.innerHTML = '';
+  if (groupSubtitleList) groupSubtitleList.innerHTML = '';
 
   const createOptionItem = (opt) => {
     const isSelected = currentSelectedOption && currentSelectedOption.id === opt.id;
@@ -605,6 +613,15 @@ function renderOptionsList() {
   audioOpts.forEach(opt => {
     groupAudioList.appendChild(createOptionItem(opt));
   });
+
+  // 3. Subtitle Options
+  const subtitleOpts = currentVideoData.options.filter(o => o.type === 'subtitle');
+  if (groupSubtitleContainer && groupSubtitleList) {
+    groupSubtitleContainer.classList.toggle('hidden', subtitleOpts.length === 0);
+    subtitleOpts.forEach(opt => {
+      groupSubtitleList.appendChild(createOptionItem(opt));
+    });
+  }
 }
 
 // Trigger Download for a specific option
@@ -618,13 +635,13 @@ function triggerDownloadForOption(opt) {
     title: currentVideoData.title,
     label: opt.label,
     ext: opt.ext,
-    directUrl: opt.directUrl || null,
+    directToken: opt.directToken || null,
     isServerless: !!currentVideoData.isServerless
   });
 }
 
-// Download Process: Prepare in web, then stream/merge directly through Chrome's Download Manager
-async function startTrackedDownload({ url, format, type, title, label, ext, directUrl }) {
+// Download Process: Prepare on server, then stream/merge directly through the browser's Download Manager
+async function startTrackedDownload({ url, format, type, title, label, ext, directToken }) {
   hideAlert();
   closeFormatDropdown();
 
@@ -641,8 +658,8 @@ async function startTrackedDownload({ url, format, type, title, label, ext, dire
   downloadProgressNote.classList.remove('hidden', 'completed');
   downloadProgressBar.style.width = '4%';
   downloadPercentBadge.textContent = '0%';
-  downloadProgressText.textContent = `Preparing ${label} for Chrome Downloader...`;
-  downloadSizeInfo.textContent = 'Analyzing & initializing stream merge...';
+  downloadProgressText.textContent = `Preparing ${label} for download...`;
+  downloadSizeInfo.textContent = type === 'subtitle' ? 'Fetching & formatting SRT captions...' : 'Analyzing & initializing stream...';
   downloadSpeedInfo.textContent = '';
   downloadProgressNote.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
@@ -650,7 +667,7 @@ async function startTrackedDownload({ url, format, type, title, label, ext, dire
     const prepRes = await fetch('/api/prepare-download', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url, format, type, title, directUrl })
+      body: JSON.stringify({ url, format, type, title, directToken })
     });
 
     const prepData = await prepRes.json();
@@ -658,7 +675,7 @@ async function startTrackedDownload({ url, format, type, title, label, ext, dire
       throw new Error(prepData.error || 'Could not prepare download stream.');
     }
 
-    // Trigger Chrome's native Download Manager immediately (NO web-page Blob buffering!)
+    // Trigger browser's native Download Manager immediately (NO web-page Blob buffering!)
     const a = document.createElement('a');
     a.href = prepData.downloadUrl;
     if (prepData.filename) {
@@ -669,7 +686,7 @@ async function startTrackedDownload({ url, format, type, title, label, ext, dire
     a.click();
     setTimeout(() => a.remove(), 1500);
 
-    // Re-enable download button shortly after handing off to Chrome
+    // Re-enable download button shortly after handing off to browser
     setTimeout(() => {
       primaryDownloadBtn.disabled = false;
       primaryDownloadBtn.querySelector('.btn-label').textContent = 'Download';
@@ -679,20 +696,23 @@ async function startTrackedDownload({ url, format, type, title, label, ext, dire
       progressSpinner.classList.add('hidden');
       downloadProgressNote.classList.add('completed');
       downloadProgressBar.style.width = '100%';
-      downloadPercentBadge.textContent = 'Chrome';
-      downloadProgressText.textContent = '⬇️ Downloading directly inside Chrome Downloads (Ctrl+J)!';
+      downloadPercentBadge.textContent = 'Started';
+      downloadProgressText.textContent = '⬇️ Downloading directly in your browser Downloads!';
       downloadSizeInfo.textContent = `Format: ${label}`;
-      downloadSpeedInfo.textContent = 'Check Chrome top-right Downloads bar';
+      downloadSpeedInfo.textContent = 'Check your browser Downloads bar';
       return;
     }
 
     const ticketId = prepData.ticketId;
     const isMerge = prepData.mode === 'merge' || prepData.mode === 'mp3';
-    downloadProgressText.textContent = isMerge
-      ? '⬇️ Merging & downloading in Chrome Downloads (Ctrl+J)...'
-      : '⬇️ Downloading directly in Chrome Downloads (Ctrl+J)...';
+    const isSub = prepData.mode === 'subtitle';
+    downloadProgressText.textContent = isSub
+      ? '⬇️ Saving SRT subtitle file...'
+      : (isMerge
+        ? '⬇️ Merging & downloading in browser Downloads...'
+        : '⬇️ Downloading directly in browser Downloads...');
 
-    // Lightweight read-only observer of live bytes streamed into Chrome Downloader
+    // Lightweight read-only observer of live bytes streamed into browser Downloader
     activePollTimer = setInterval(async () => {
       try {
         const stRes = await fetch(`/api/stream-status/${ticketId}`);
@@ -707,14 +727,14 @@ async function startTrackedDownload({ url, format, type, title, label, ext, dire
           downloadProgressBar.style.width = `${Math.max(4, pct)}%`;
           downloadPercentBadge.textContent = expected > 0 ? `${pct}%` : 'Live';
           downloadProgressText.textContent = isMerge
-            ? `⬇️ Merging & streaming in Chrome Downloader... ${expected > 0 ? pct + '%' : ''}`
-            : `⬇️ Downloading in Chrome Downloader... ${expected > 0 ? pct + '%' : ''}`;
+            ? `⬇️ Merging & downloading... ${expected > 0 ? pct + '%' : ''}`
+            : `⬇️ Downloading... ${expected > 0 ? pct + '%' : ''}`;
           downloadSizeInfo.textContent = expected > 0
             ? `${formatBytes(sent)} / ${formatBytes(expected)}`
             : `Streamed: ${formatBytes(sent)}`;
-          const speedStr = st.speedBps > 0 ? `${formatBytes(st.speedBps)}/s` : 'Connecting...';
-          downloadSpeedInfo.textContent = `${speedStr} • Active in Chrome (Ctrl+J)`;
-          if (expected > 0) document.title = `(${pct}%) Downloading — SnapVids`;
+          const speedStr = st.speedBps > 0 ? `${formatBytes(st.speedBps)}/s` : 'Starting...';
+          downloadSpeedInfo.textContent = `${speedStr} • Also visible in Chrome Downloads (Ctrl+J)`;
+          if (expected > 0) document.title = `(${pct}%) Downloading — SnagVids`;
         } else if (st.status === 'completed') {
           clearInterval(activePollTimer);
           activePollTimer = null;
@@ -724,15 +744,15 @@ async function startTrackedDownload({ url, format, type, title, label, ext, dire
           downloadPercentBadge.textContent = '100%';
           progressSpinner.classList.add('hidden');
           downloadProgressNote.classList.add('completed');
-          downloadProgressText.textContent = '✅ 100% Complete! File downloaded via Chrome Downloader.';
+          downloadProgressText.textContent = '✅ 100% Complete! File saved to your Downloads.';
           downloadSizeInfo.textContent = `Downloaded: ${formatBytes(sent || expected)}`;
-          downloadSpeedInfo.textContent = 'Saved in Chrome Downloads (Ctrl+J)';
+          downloadSpeedInfo.textContent = 'Check your browser Downloads folder';
         } else if (st.status === 'cancelled') {
           clearInterval(activePollTimer);
           activePollTimer = null;
           document.title = defaultPageTitle;
           progressSpinner.classList.add('hidden');
-          downloadProgressText.textContent = 'Download cancelled in Chrome.';
+          downloadProgressText.textContent = 'Download cancelled.';
           downloadSpeedInfo.textContent = '';
         } else if (st.status === 'error') {
           clearInterval(activePollTimer);
@@ -746,13 +766,13 @@ async function startTrackedDownload({ url, format, type, title, label, ext, dire
       } catch {
         // Ignore transient poll errors
       }
-    }, 500);
+    }, 300);
   } catch (err) {
     if (activePollTimer) clearInterval(activePollTimer);
     activePollTimer = null;
     document.title = defaultPageTitle;
     downloadProgressNote.classList.add('hidden');
-    showAlert(err.message || 'Failed to start Chrome download.');
+    showAlert(err.message || 'Failed to start download.');
     primaryDownloadBtn.disabled = false;
     primaryDownloadBtn.querySelector('.btn-label').textContent = 'Download';
   }

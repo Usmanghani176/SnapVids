@@ -1,7 +1,7 @@
 {
   "name": "snagvids",
   "version": "1.0.0",
-  "description": "SnapVids — YouTube Video, Shorts and Audio Downloader (HD & MP3)",
+  "description": "SnagVids — YouTube Video, Shorts and Audio Downloader (HD & MP3)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

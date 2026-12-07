@@ -3,7 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SnapVids — YouTube Video &amp; Shorts Downloader (HD &amp; MP3)</title>
+  <title>SnagVids — YouTube Video &amp; Shorts Downloader (HD &amp; MP3)</title>
+  <meta name="description" content="SnagVids lets you download YouTube videos, Shorts, and audio in 1080p Full HD, 720p MP4, M4A, and MP3 directly in your browser. Fast, clean, and free." />
+  <link rel="canonical" href="https://snagvids.online/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SnagVids" />
+  <meta property="og:url" content="https://snagvids.online/" />
+  <meta property="og:title" content="SnagVids — YouTube Video &amp; Shorts Downloader (HD &amp; MP3)" />
+  <meta property="og:description" content="Download YouTube videos, Shorts, and high-bitrate MP3/M4A audio in 1080p Full HD directly in your browser." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="SnagVids — YouTube Video &amp; Shorts Downloader (HD &amp; MP3)" />
+  <meta name="twitter:description" content="Download YouTube videos, Shorts, and high-bitrate MP3/M4A audio in 1080p Full HD directly in your browser." />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,7 +47,7 @@
           </svg>
         </div>
         <div class="brand-text">
-          <span class="brand-name">SnapVids</span>
+          <span class="brand-name">SnagVids</span>
           <span class="brand-tag">YouTube Pro</span>
         </div>
       </a>
@@ -46,6 +56,7 @@
         <a href="#downloader" class="nav-link active">Downloader</a>
         <a href="#features" class="nav-link">Features</a>
         <a href="#how-it-works" class="nav-link">How It Works</a>
+        <a href="#faq" class="nav-link">FAQ</a>
       </nav>
 
       <div class="nav-actions">
@@ -81,7 +92,7 @@
           <h1 class="card-title">Download a YouTube video</h1>
           <span class="card-quality-pill">
             <span class="pill-spark"></span>
-            1080p FHD • Shorts • MP3
+            4K • 1080p • Shorts • MP3 • SRT
           </span>
         </div>
 
@@ -253,6 +264,15 @@
                 </div>
                 <div id="group-audio-list" class="dropdown-items-list"></div>
               </div>
+
+              <!-- Subtitles Group -->
+              <div class="dropdown-group hidden" id="group-subtitle-container">
+                <div class="dropdown-group-header">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M7 15h4M15 15h2M7 11h2M13 11h4"></path></svg>
+                  <span>Subtitles</span>
+                </div>
+                <div id="group-subtitle-list" class="dropdown-items-list"></div>
+              </div>
             </div>
 
             <!-- Active Download Action Row (Always visible as in reference design) -->
@@ -309,6 +329,10 @@
           </div>
         </div>
       </div>
+
+      <!-- Ad Slot 1 (Below Downloader Card — automatically hidden while empty) -->
+      <!-- Paste your Adsterra / Monetag banner script inside this div -->
+      <div id="ad-slot-top" class="ad-slot" aria-label="Advertisement"></div>
     </section>
 
     <!-- Features Showcase -->
@@ -329,9 +353,9 @@
               <polygon points="10 7.5 15 10 10 12.5 10 7.5" fill="currentColor" stroke="none"></polygon>
             </svg>
           </div>
-          <h3>Full HD 1080p &amp; 720p</h3>
-          <p>Download full-length YouTube videos in crystal-clear high definition with merged audio.</p>
-          <span class="p-formats">1080p • 720p • 480p • 360p</span>
+          <h3>4K, 1080p &amp; 720p HD</h3>
+          <p>Download full-length YouTube videos in crisp 4K Ultra HD, 2K, 1080p, or standard MP4 with merged audio.</p>
+          <span class="p-formats">4K • 2K • 1080p • 720p • 480p</span>
         </div>
 
         <div class="platform-card">
@@ -342,9 +366,9 @@
               <polygon points="10.5 8.5 15 11 10.5 13.5 10.5 8.5" fill="currentColor" stroke="none"></polygon>
             </svg>
           </div>
-          <h3>YouTube Shorts Support</h3>
-          <p>Directly download portrait YouTube Shorts in original HD MP4 format without quality loss.</p>
-          <span class="p-formats">Shorts • Vertical MP4 • Original Audio</span>
+          <h3>YouTube Shorts &amp; Subtitles</h3>
+          <p>Save vertical YouTube Shorts in original HD MP4 and export clean SRT subtitle files in multiple languages.</p>
+          <span class="p-formats">Shorts • Vertical MP4 • SRT</span>
         </div>
 
         <div class="platform-card">
@@ -366,12 +390,16 @@
               <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
             </svg>
           </div>
-          <h3>Direct Chrome Stream</h3>
-          <p>Live FFmpeg muxing streams straight into Chrome's native Download Manager with zero disk delay.</p>
-          <span class="p-formats">Live Merge • Chrome Native • Clean</span>
+          <h3>Direct Browser Stream</h3>
+          <p>Live FFmpeg muxing streams straight into your browser's native Download Manager with zero disk delay.</p>
+          <span class="p-formats">Live Merge • Mobile &amp; Desktop</span>
         </div>
       </div>
     </section>
+
+    <!-- Ad Slot 2 (Mid-page — automatically hidden while empty) -->
+    <!-- Paste your Adsterra / Monetag native or banner ad inside this div -->
+    <div id="ad-slot-mid" class="ad-slot" aria-label="Advertisement"></div>
 
     <!-- How It Works -->
     <section id="how-it-works" class="section">
@@ -388,13 +416,39 @@
         <div class="step-card">
           <div class="step-num">02</div>
           <h3>Paste &amp; Analyze</h3>
-          <p>Click <strong>Paste</strong> in the box above and press <strong>Download</strong> to inspect all available qualities.</p>
+          <p>Click <strong>Paste</strong> in the box above and press <strong>Download</strong> to inspect all available qualities and subtitles.</p>
         </div>
         <div class="step-card">
           <div class="step-num">03</div>
-          <h3>Save via Chrome</h3>
-          <p>Pick your resolution (1080p, 720p, or Audio) and download directly through Chrome's Download Manager.</p>
+          <h3>Save to Device</h3>
+          <p>Pick your preferred format (4K, 1080p, 720p, MP3, or SRT) and save directly through your browser's Download Manager.</p>
         </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="section">
+      <div class="section-header">
+        <span class="section-tag">FREQUENTLY ASKED QUESTIONS</span>
+        <h2>Common Questions About SnagVids</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>Which video and audio formats does SnagVids support?</summary>
+          <p>SnagVids supports MP4 video from 144p up to 1080p Full HD, 2K (1440p), and 4K (2160p) when available on YouTube, plus M4A (128 kbps / 48 kbps), MP3 VBR audio, and SRT subtitles.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does SnagVids work on Android, iPhone, Windows, and Mac?</summary>
+          <p>Yes. SnagVids runs completely in your web browser—no app or extension required. Downloads go straight into your browser's built-in Downloads folder.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why do 1080p and 4K options say "Needs processing"?</summary>
+          <p>YouTube delivers high-resolution video and audio as separate streams. SnagVids merges them live on the fly using FFmpeg without re-encoding so you get full original quality with sound.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Is SnagVids free to use?</summary>
+          <p>Yes, SnagVids is completely free with no registration required. Please only download content you have permission or rights to save for personal offline viewing.</p>
+        </details>
       </div>
     </section>
   </main>
@@ -411,13 +465,16 @@
           </svg>
         </div>
         <div class="footer-brand">
-          <span class="brand-name">SnapVids</span>
-          <p>Fast, Clean &amp; Free YouTube Video &amp; Shorts Downloader.</p>
+          <span class="brand-name">SnagVids</span>
+          <p>Fast, Clean &amp; Free YouTube Video, Shorts &amp; Audio Downloader.</p>
         </div>
       </div>
-      <div class="footer-note">
-        <span>YouTube Videos • YouTube Shorts • High-Bitrate Audio</span>
-      </div>
+      <nav class="footer-links" aria-label="Legal and Support Links">
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="/terms.html">Terms of Service</a>
+        <a href="/dmca.html">DMCA</a>
+        <a href="/contact.html">Contact</a>
+      </nav>
     </div>
   </footer>
 

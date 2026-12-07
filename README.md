@@ -1,16 +1,20 @@
-# SnapVids — All-in-One Social Media Video Downloader
+# SnagVids â€” YouTube Video, Shorts & Audio Downloader
 
-A fast, modern web application to download videos and audio from **YouTube**, **TikTok**, **Instagram**, and **Facebook** with live percentage progress tracking.
+A fast, modern web application to download YouTube videos, Shorts, and audio in Full HD MP4 and MP3/M4A with live progress tracking.
+
+- **Domain:** https://snagvids.online/
 
 ## Features
-- **Multi-Platform Support:** YouTube (Videos & Shorts), TikTok (No Watermark), Instagram (Reels & Posts), and Facebook (Watch & Reels).
+- **YouTube Videos & Shorts:** Download standard videos, YouTube Shorts, and YouTube Music links.
 - **Multiple Quality Options:** Download in 1080p, 720p, 480p, 360p HD MP4, or Audio Only (M4A/MP3).
-- **Live Download Progress Bar:** Real-time 0% to 100% progress, download speed, and ETA before saving to browser downloads.
-- **Modern Dark & Light Theme:** Clean glassmorphism UI with clipboard paste and recent download history.
+- **Live Download Progress:** Real-time percentage, transferred size, and speed tracking while streaming directly into the browser's Download Manager.
+- **Modern Dark & Light Theme:** Clean responsive UI with one-click clipboard paste.
 
 ## Getting Started
 
+```bash
 npm install
 npm start
+```
 
 Then open http://localhost:3000 in your browser.

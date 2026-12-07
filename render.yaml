@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: snapvids
+    name: snagvids
     runtime: node
     plan: free
     buildCommand: npm install
