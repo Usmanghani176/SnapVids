@@ -493,7 +493,9 @@ async function ensureYtDlp() {
   if (fs.existsSync(YT_DLP_PATH)) {
     try {
       const stats = fs.statSync(YT_DLP_PATH);
-      if (stats.size > 1000000) {
+      // Standalone binaries (yt-dlp.exe, yt-dlp_linux, yt-dlp_macos) are > 5 MB;
+      // this also auto-replaces any smaller python3-dependent zipapp left in /tmp on Vercel.
+      if (stats.size > 5000000) {
         if (process.platform !== 'win32') {
           try { fs.chmodSync(YT_DLP_PATH, 0o755); } catch {}
         }
@@ -510,7 +512,9 @@ async function ensureYtDlp() {
 
   const downloadUrl = process.platform === 'win32'
     ? 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
-    : 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp';
+    : (process.platform === 'darwin'
+      ? 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos'
+      : 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux');
 
   console.log('Downloading latest yt-dlp engine...');
   binaryDownloadPromise = downloadFileAtomic(downloadUrl, YT_DLP_PATH)
@@ -998,7 +1002,8 @@ function spawnYtDlpJson(url, extractorArgs) {
 // Run yt-dlp with multi-client fallback chain
 async function runYtDlpJson(url) {
   let lastErr = null;
-  for (const profile of YT_EXTRACTOR_PROFILES) {
+  const profiles = IS_VERCEL ? YT_EXTRACTOR_PROFILES.slice(0, 1) : YT_EXTRACTOR_PROFILES;
+  for (const profile of profiles) {
     try {
       const info = await spawnYtDlpJson(url, profile);
       if (info && Array.isArray(info.formats) && info.formats.length > 0) {
