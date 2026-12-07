@@ -235,6 +235,33 @@ const YT_EXTRACTOR_PROFILES = [
 // Pre-warmed singleton Innertube client for sub-second video analysis (~250-500ms)
 let innertubeClientPromise = null;
 
+// On Vercel/AWS serverless, YouTube bot-blocks yt-dlp almost always. Skip it there (saves ~20s of
+// binary download + blocked request) unless cookies/proxy are configured or FORCE_YTDLP=1.
+const YTDLP_ENABLED = !IS_VERCEL ||
+  Boolean(process.env.YT_COOKIES || process.env.YT_COOKIES_FILE || process.env.YT_PROXY) ||
+  process.env.FORCE_YTDLP === '1';
+
+const FRIENDLY_BLOCK_MSG = 'YouTube is temporarily limiting our server for this video. Please try again in a minute, or try another video.';
+
+function withTimeout(promise, ms, label) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label || 'Operation'} timed out`)), ms);
+    })
+  ]).finally(() => clearTimeout(timer));
+}
+
+// Codec labels so users know which files play natively on Mac QuickTime / iPhone (H.264) vs AV1/VP9
+function describeVideoCodec(codecStr) {
+  const c = (codecStr || '').toLowerCase();
+  const note = '4K/2K on YouTube only comes in AV1/VP9: plays in Chrome & VLC. For Mac QuickTime or iPhone Photos, choose 1080p or lower (H.264).';
+  if (c.includes('av01')) return { suffix: ' (AV1)', compatNote: note };
+  if (c.includes('vp9') || c.includes('vp09')) return { suffix: ' (VP9)', compatNote: note };
+  return { suffix: '', compatNote: null };
+}
+
 function getInnertubeClient() {
   if (!Innertube) return Promise.resolve(null);
   if (!innertubeClientPromise) {
@@ -637,11 +664,13 @@ async function fetchFastInnertubeAnalysis(videoId, normalizedUrl) {
     const vSize = Number(chosen?.content_length) || (duration ? Math.round((item.defBitrate * 1000 / 8) * duration) : 0);
     const hasAudioEmbedded = Boolean(chosen && chosen.has_audio);
     const totalSize = hasAudioEmbedded ? vSize : (vSize + audioBytes140);
+    const codecInfo = describeVideoCodec(chosen?.mime_type);
 
     options.push({
       id: `height_${item.h}`,
       group: 'video',
-      label: `${item.h}p · MP4`,
+      label: `${item.h}p · MP4${codecInfo.suffix}`,
+      compatNote: codecInfo.compatNote,
       quality: `${item.h}p`,
       resolutionTag: item.tag,
       ext: 'mp4',
@@ -761,6 +790,10 @@ async function fetchFastInnertubeAnalysis(videoId, normalizedUrl) {
 
 // Deduplicated background yt-dlp stream resolver so stream URLs are already warm when user clicks Download
 function warmYtDlpStreams(normalizedUrl) {
+  if (!YTDLP_ENABLED) {
+    return Promise.reject(new Error(FRIENDLY_BLOCK_MSG));
+  }
+
   const existing = infoCache.get(normalizedUrl);
   if (existing && existing.streamsReady && Date.now() - existing.timestamp < INFO_CACHE_TTL_MS) {
     return Promise.resolve(existing);
@@ -855,8 +888,8 @@ function probeRemoteByteLength(targetUrl, timeoutMs = 4000) {
 async function fetchCloudYouTubeInfo(url) {
   const videoId = extractYouTubeVideoId(url);
   const [yt, meta] = await Promise.all([
-    btch.youtube(url),
-    fetchYoutubeiBasicMeta(videoId).catch(() => null)
+    withTimeout(btch.youtube(url), 20000, 'Cloud extractor'),
+    withTimeout(fetchYoutubeiBasicMeta(videoId), 7000, 'Metadata').catch(() => null)
   ]);
 
   if (!yt || (!yt.mp4 && !yt.mp3)) {
@@ -1504,11 +1537,13 @@ function buildOptionsAndStreams(info, normalizedUrl) {
     const totalSize = hasAudioEmbedded ? vSize : (vSize + audioBytes140);
     const id = `height_${item.h}`;
     const isWebmSource = chosenVideo && chosenVideo.ext === 'webm';
+    const codecInfo = describeVideoCodec(chosenVideo && chosenVideo.vcodec);
 
     options.push({
       id,
       group: 'video',
-      label: `${item.h}p · MP4`,
+      label: `${item.h}p · MP4${codecInfo.suffix}`,
+      compatNote: codecInfo.compatNote,
       quality: `${item.h}p`,
       resolutionTag: item.tag,
       ext: 'mp4',
@@ -1836,6 +1871,23 @@ app.post('/api/info', infoLimiter, async (req, res) => {
     return res.json(cached.data);
   }
 
+  // Vercel/serverless without cookies: go straight to the cloud extractor (fast, avoids guaranteed bot-block)
+  if (!YTDLP_ENABLED) {
+    try {
+      const fallbackData = await fetchCloudYouTubeInfo(normalizedUrl);
+      infoCache.set(normalizedUrl, {
+        timestamp: Date.now(),
+        data: fallbackData,
+        formatMap: new Map(),
+        streamsReady: true
+      });
+      return res.json(fallbackData);
+    } catch (cloudErr) {
+      console.error('[Serverless] Cloud extractor failed:', cloudErr.message);
+      return res.status(503).json({ error: FRIENDLY_BLOCK_MSG });
+    }
+  }
+
   // Fast Path: Sub-second analysis via pre-warmed Innertube + immediate background yt-dlp pre-warm
   const videoId = extractYouTubeVideoId(normalizedUrl);
   if (!IS_VERCEL && videoId && Innertube) {
@@ -1874,8 +1926,10 @@ app.post('/api/info', infoLimiter, async (req, res) => {
       const fallbackData = await fetchCloudYouTubeInfo(normalizedUrl);
       return res.json(fallbackData);
     } catch {
-      res.status(500).json({
-        error: err.message || 'Unable to fetch YouTube video details. Please verify the link and try again.'
+      const rawMsg = (err && err.message) || '';
+      const isBlock = /blocked|bot|sign in|confirm you|429|timed out/i.test(rawMsg);
+      res.status(isBlock ? 503 : 500).json({
+        error: isBlock ? FRIENDLY_BLOCK_MSG : (rawMsg || 'Unable to fetch YouTube video details. Please verify the link and try again.')
       });
     }
   }

@@ -988,6 +988,20 @@ body {
   cursor: wait;
 }
 
+.compat-hint {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+:root[data-theme="dark"] .compat-hint {
+  color: #fbbf24;
+}
+
 /* Live Download Progress Card */
 .download-progress-card {
   margin-top: 16px;

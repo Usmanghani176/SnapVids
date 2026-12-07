@@ -565,6 +565,18 @@ function updateSelectedDisplay() {
   primaryDownloadBtn.onclick = () => {
     triggerDownloadForOption(opt);
   };
+
+  // Mac/iPhone compatibility hint for AV1/VP9 (4K/2K) formats
+  let compatHint = document.getElementById('compat-hint');
+  if (!compatHint) {
+    compatHint = document.createElement('p');
+    compatHint.id = 'compat-hint';
+    compatHint.className = 'compat-hint hidden';
+    const activeCard = document.querySelector('.active-download-card');
+    if (activeCard) activeCard.insertAdjacentElement('afterend', compatHint);
+  }
+  compatHint.textContent = opt.compatNote || '';
+  compatHint.classList.toggle('hidden', !opt.compatNote);
 }
 
 // Render dynamic format options list grouped by Video, Audio, and Subtitles
